@@ -2233,7 +2233,8 @@
     div.className = "card dynamic";
     div.innerHTML =
       '<input id="c-name" class="field" placeholder="Nombre" />' +
-      '<input id="c-phone" class="field" placeholder="Teléfono o email" />' +
+      '<input id="c-email" class="field" type="email" inputmode="email" autocomplete="email" placeholder="Correo electrónico" />' +
+      '<div id="c-error" class="dynamic" style="display:none;color:#c0392b;font-size:13px;margin:-2px 0 6px;">Ingresá un correo electrónico válido (por ejemplo: nombre@dominio.com).</div>' +
       '<button class="btn-full" id="c-submit">' + icon("send") + ' Enviar</button>';
     messagesEl.appendChild(div);
     scrollDown();
@@ -2301,7 +2302,7 @@
       stage = "idle";
     } else {
       addBubble("user", "No, necesito más ayuda");
-      addBubble("bot", "Entiendo. ¿Querés que le pase tu consulta a una persona del equipo de Tiendas Full? Dejame tu nombre y un teléfono o email, y se comunican con vos.");
+      addBubble("bot", "Entiendo. ¿Querés que le pase tu consulta a una persona del equipo de Tiendas Full? Dejame tu nombre y tu correo electrónico, y se comunican con vos.");
       stage = "contact";
       showContactForm();
     }
@@ -2311,7 +2312,7 @@
     clearDynamic();
     if (accept) {
       addBubble("user", "Sí, pasá mi consulta");
-      addBubble("bot", "Perfecto. Dejame tu nombre y un teléfono o email, y le hago llegar tu consulta al equipo de Tiendas Full para que te contacten.");
+      addBubble("bot", "Perfecto. Dejame tu nombre y tu correo electrónico, y le hago llegar tu consulta al equipo de Tiendas Full para que te contacten.");
       stage = "contact";
       showContactForm();
     } else {
@@ -2323,8 +2324,15 @@
 
   async function handleContactSubmit() {
     const name = document.getElementById("c-name").value.trim();
-    const phone = document.getElementById("c-phone").value.trim();
-    if (!name || !phone) return;
+    const email = document.getElementById("c-email").value.trim();
+    const errorEl = document.getElementById("c-error");
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    if (!name) return;
+    if (!emailOk) {
+      errorEl.style.display = "block";
+      return;
+    }
+    errorEl.style.display = "none";
 
     try {
       await fetch(FORMSPREE_URL, {
@@ -2332,7 +2340,7 @@
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           nombre: name,
-          contacto: phone,
+          email: email,
           consulta: lastQuestion,
           fecha: new Date().toLocaleString("es-AR"),
         }),
@@ -2342,8 +2350,8 @@
     }
 
     clearDynamic();
-    addBubble("user", name + " - " + phone);
-    addBubble("bot", "¡Listo! Ya le pasé tu consulta al equipo de Tiendas Full junto con tu contacto. Se van a comunicar con vos a la brevedad. ¿Necesitás algo más?");
+    addBubble("user", name + " - " + email);
+    addBubble("bot", "¡Listo! Ya le pasé tu consulta al equipo de Tiendas Full junto con tu correo. Se van a comunicar con vos por email a la brevedad. ¿Necesitás algo más?");
     stage = "idle";
     inputEl.disabled = false;
     sendBtn.disabled = false;
